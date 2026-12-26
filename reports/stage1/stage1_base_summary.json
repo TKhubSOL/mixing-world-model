@@ -1,14 +1,14 @@
 {
   "name": "stage1_base",
   "n_particles": 7498,
-  "elapsed_sec": 30.6,
-  "final_mixing": 0.9182192673546796,
-  "stir_energy": 8.417843313367484,
-  "mixing_efficiency": 0.10908010914108522,
-  "rho_min": 0.0,
-  "rho_max": 1.1076641082763672,
-  "max_void_frac": 0.0020408163265306124,
-  "max_speed": 1.6877144575119019,
-  "max_radius": 0.40000009536743164,
-  "max_n_in_blade": 25
+  "elapsed_sec": 46.8,
+  "final_mixing": 0.9069095194980485,
+  "stir_energy": 8.747822793679006,
+  "mixing_efficiency": 0.10367259841538656,
+  "rho_min": 0.4457477331161499,
+  "rho_max": 1.1110068559646606,
+  "max_void_frac": 0.002028397565922921,
+  "max_speed": 1.5128517150878906,
+  "max_radius": 0.40000006556510925,
+  "max_n_in_blade": 22
 }
