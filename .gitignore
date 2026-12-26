@@ -221,3 +221,34 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# ===== このプロジェクト用の追加 =====
+# 生成物（再生成できるのでGit管理しない。手順は README / docs を参照）
+data/
+checkpoints/
+outputs/
+
+# 講義の配布物（運営の著作物。入れない）
+*.ipynb
+*.h5
+*.pdf
+*.pptx
+*.docx
+*.xlsx
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# 大きくなりやすいもの
+*.npz
+*.npy
+*.pt
+*.mp4
+
+# OS / エディタ
+.vscode/
+Thumbs.db
+desktop.ini
