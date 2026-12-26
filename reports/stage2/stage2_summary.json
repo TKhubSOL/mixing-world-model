@@ -1,0 +1,77 @@
+{
+  "viscosity_sweep": {
+    "0.01": {
+      "final_mixing": 0.8886,
+      "time_to_0.5": 2.1199999999999113,
+      "mean_torque_2nd_half": 0.0562,
+      "stir_energy": 2.314,
+      "mixing_efficiency": 0.384,
+      "max_void_frac": 0.003,
+      "rho_min": 0.537,
+      "max_speed": 2.349
+    },
+    "0.05": {
+      "final_mixing": 0.9009,
+      "time_to_0.5": 2.3199999999996814,
+      "mean_torque_2nd_half": 0.2203,
+      "stir_energy": 8.749,
+      "mixing_efficiency": 0.103,
+      "max_void_frac": 0.002,
+      "rho_min": 0.446,
+      "max_speed": 1.548
+    },
+    "0.2": {
+      "final_mixing": 0.8961,
+      "time_to_0.5": 2.3600000000006967,
+      "mean_torque_2nd_half": 0.8231,
+      "stir_energy": 32.427,
+      "mixing_efficiency": 0.0276,
+      "max_void_frac": 0.0061,
+      "rho_min": 0.17,
+      "max_speed": 1.144
+    }
+  },
+  "omega_sweep": {
+    "2.0": {
+      "final_mixing": 0.8415,
+      "time_to_0.5": 4.2999999999992875,
+      "mean_torque_2nd_half": 0.1128,
+      "stir_energy": 2.233,
+      "mixing_efficiency": 0.3768,
+      "max_void_frac": 0.002,
+      "rho_min": 0.606,
+      "max_speed": 1.001
+    },
+    "4.0": {
+      "final_mixing": 0.9004,
+      "time_to_0.5": 2.2999999999996854,
+      "mean_torque_2nd_half": 0.2201,
+      "stir_energy": 8.746,
+      "mixing_efficiency": 0.103,
+      "max_void_frac": 0.001,
+      "rho_min": 0.446,
+      "max_speed": 1.509
+    },
+    "6.0": {
+      "final_mixing": 0.9464,
+      "time_to_0.5": 1.5999999999998245,
+      "mean_torque_2nd_half": 0.3283,
+      "stir_energy": 19.563,
+      "mixing_efficiency": 0.0484,
+      "max_void_frac": 0.002,
+      "rho_min": 0.345,
+      "max_speed": 1.87
+    }
+  },
+  "reproducibility": {
+    "identical": false,
+    "max_position_diff_first_frame": 1.884864389012364e-07,
+    "max_position_diff_final": 0.6196935176849365,
+    "mean_position_diff_final": 0.11596502363681793,
+    "final_mixing_A": 0.9012862771560132,
+    "final_mixing_B": 0.9131520800737047,
+    "max_abs_mixing_diff": 0.023691151013701006,
+    "stir_energy_A": 8.752803765555655,
+    "stir_energy_B": 8.742291135948108
+  }
+}

@@ -44,10 +44,11 @@ class SimConfig:
     t_end: float = 10.0         # シミュレーションする時間 [s]
     frame_dt: float = 0.02      # 保存間隔 [s]
     cfl: float = 0.3            # 音速に対する時間刻みの安全率
-    visc_safety: float = 0.2    # 粘性に対する時間刻みの安全率
+    visc_safety: float = 0.03   # 粘性に対する時間刻みの安全率（0.1では粘度0.2で発散、0.05では安定だった）
 
     # --- 実行 ---
     arch: str = "cpu"           # "cpu" または "gpu"
+    cpu_threads: int = 0        # CPUのスレッド数（0=すべて使う。1にすると遅いが実行ごとの結果が完全に一致する）
     save_velocity: bool = True
 
     # ---- 派生量 ----

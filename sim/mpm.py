@@ -20,14 +20,15 @@ from .config import SimConfig
 _initialized_arch: str | None = None
 
 
-def _init_taichi(arch: str) -> None:
+def _init_taichi(arch: str, cpu_threads: int = 0) -> None:
     """Taichi は1プロセスで1回だけ初期化する。"""
     global _initialized_arch
     if _initialized_arch is not None:
         if _initialized_arch != arch:
             raise RuntimeError("同じプロセス内で arch を切り替えることはできません")
         ti.reset()
-    ti.init(arch=ti.gpu if arch == "gpu" else ti.cpu, default_fp=ti.f32, log_level=ti.WARN)
+    kw = {"cpu_max_num_threads": cpu_threads} if cpu_threads > 0 else {}
+    ti.init(arch=ti.gpu if arch == "gpu" else ti.cpu, default_fp=ti.f32, log_level=ti.WARN, **kw)
     _initialized_arch = arch
 
 
@@ -90,7 +91,7 @@ class StirSim:
     def __init__(self, cfg: SimConfig):
         cfg.validate()
         self.cfg = cfg
-        _init_taichi(cfg.arch)
+        _init_taichi(cfg.arch, cfg.cpu_threads)
         # カーネル（Taichiでコンパイルされる関数）から定数として参照する値
         for key, val in cfg.to_dict().items():
             if isinstance(val, (int, float)) and not isinstance(val, bool):

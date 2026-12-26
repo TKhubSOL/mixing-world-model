@@ -63,6 +63,9 @@ def run(cfg: SimConfig, out_dir: Path, gif_every: int = 5, quiet: bool = False) 
         record(f, r["torque"], r["work"])
         if not np.isfinite(xs[f]).all():
             raise FloatingPointError(f"フレーム {f} で粒子の位置が発散しました")
+        if log["max_speed"][f] > 0.5 * cfg.sound_speed:
+            raise FloatingPointError(
+                f"フレーム {f} で粒子の速度が異常です（{log['max_speed'][f]:.3g}）。時間刻みが大きすぎる可能性があります")
         if not quiet and f % max(1, n_frames // 10) == 0:
             print(f"  {f}/{n_frames}  均一度 {log['mixing'][f]:.3f}  空洞率 {log['void_frac'][f]:.3f}  "
                   f"経過 {time.time() - t0:.0f}s")

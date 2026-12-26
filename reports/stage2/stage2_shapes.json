@@ -1,0 +1,56 @@
+{
+  "2 blades L=0.28 (base)": {
+    "final_mixing": 0.901,
+    "mixing_at_5s": 0.816,
+    "time_to_half": 2.3,
+    "energy": 8.75,
+    "efficiency": 0.103,
+    "void": 0.002,
+    "in_blade": 22
+  },
+  "1 blade": {
+    "final_mixing": 0.826,
+    "mixing_at_5s": 0.726,
+    "time_to_half": 2.38,
+    "energy": 7.09,
+    "efficiency": 0.1166,
+    "void": 0.001,
+    "in_blade": 18
+  },
+  "4 blades": {
+    "final_mixing": 0.701,
+    "mixing_at_5s": 0.646,
+    "time_to_half": 2.5,
+    "energy": 10.54,
+    "efficiency": 0.0665,
+    "void": 0.0046,
+    "in_blade": 16
+  },
+  "short L=0.16": {
+    "final_mixing": 0.745,
+    "mixing_at_5s": 0.526,
+    "time_to_half": 3.92,
+    "energy": 1.98,
+    "efficiency": 0.3762,
+    "void": 0.001,
+    "in_blade": 13
+  },
+  "long L=0.34": {
+    "final_mixing": 0.843,
+    "mixing_at_5s": 0.696,
+    "time_to_half": 2.06,
+    "energy": 17.86,
+    "efficiency": 0.0472,
+    "void": 0.0042,
+    "in_blade": 22
+  },
+  "offset 0.08, L=0.24": {
+    "final_mixing": 0.881,
+    "mixing_at_5s": 0.687,
+    "time_to_half": 2.96,
+    "energy": 6.0,
+    "efficiency": 0.1469,
+    "void": 0.002,
+    "in_blade": 22
+  }
+}
