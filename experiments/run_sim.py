@@ -23,7 +23,7 @@ from sim.mpm import StirSim, blade_mask  # noqa: E402
 from sim.render import save_gif  # noqa: E402
 
 
-def run(cfg: SimConfig, out_dir: Path, gif_every: int = 5, quiet: bool = False) -> dict:
+def run(cfg: SimConfig, out_dir: Path, gif_every: int = 5, quiet: bool = False, gif: bool = True) -> dict:
     out_dir.mkdir(parents=True, exist_ok=True)
     sim = StirSim(cfg)
     n_frames = cfg.n_frames
@@ -33,15 +33,23 @@ def run(cfg: SimConfig, out_dir: Path, gif_every: int = 5, quiet: bool = False) 
 
     xs = np.zeros((n_frames + 1, sim.n_particles, 2), np.float32)
     vs = np.zeros_like(xs) if cfg.save_velocity else None
+    shear = np.zeros((n_frames + 1, sim.n_particles), np.float16) if cfg.save_shear else None
+    vort = np.zeros_like(shear) if cfg.save_shear else None
     log = {k: np.zeros(n_frames + 1) for k in
            ["time", "theta", "omega", "torque", "work", "mixing", "kinetic", "max_speed",
-            "rho_mean", "rho_min", "rho_max", "void_frac", "n_in_blade", "max_radius"]}
+            "rho_mean", "rho_min", "rho_max", "void_frac", "n_in_blade", "max_radius",
+            "shear_mean", "shear_p99"]}
 
     def record(f: int, torque: float, work: float) -> None:
         s = sim.state()
         xs[f] = s["x"]
         if vs is not None:
             vs[f] = s["v"]
+        if shear is not None:
+            shear[f] = s["shear"]
+            vort[f] = s["vort"]
+        log["shear_mean"][f] = s["shear"].mean()
+        log["shear_p99"][f] = np.percentile(s["shear"], 99)
         speed = np.linalg.norm(s["v"], axis=1)
         log["time"][f] = sim.time
         log["theta"][f] = sim.theta
@@ -91,11 +99,15 @@ def run(cfg: SimConfig, out_dir: Path, gif_every: int = 5, quiet: bool = False) 
             **{f"log_{k}": v for k, v in log.items()}}
     if vs is not None:
         save["v"] = vs
+    if shear is not None:
+        save["shear"] = shear
+        save["vort"] = vort
     np.savez_compressed(out_dir / "trajectory.npz", **save)
     (out_dir / "config.json").write_text(json.dumps(cfg.to_dict(), indent=2, ensure_ascii=False), encoding="utf-8")
     (out_dir / "summary.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
-    save_gif(out_dir / "stir.gif", xs[::gif_every], sim.color, log["theta"][::gif_every], cfg)
-    plot_log(out_dir / "log.png", log, cfg)
+    if gif:
+        save_gif(out_dir / "stir.gif", xs[::gif_every], sim.color, log["theta"][::gif_every], cfg)
+        plot_log(out_dir / "log.png", log, cfg)
     if not quiet:
         print(json.dumps(summary, indent=2, ensure_ascii=False))
     return summary
@@ -146,6 +158,7 @@ def main() -> None:
     ap.add_argument("--set", nargs="*", default=[], help="設定の上書き（例: mu0=0.1 omega=6）")
     ap.add_argument("--name", default=None)
     ap.add_argument("--out", default=None, help="出力先（既定: outputs/<name>）")
+    ap.add_argument("--no-gif", action="store_true", help="GIFとグラフを作らない（データ生成用）")
     args = ap.parse_args()
 
     d = json.loads(Path(args.config).read_text(encoding="utf-8"))
@@ -158,7 +171,7 @@ def main() -> None:
     if args.name:
         d["name"] = args.name
     cfg = SimConfig.from_dict(d)
-    run(cfg, Path(args.out) if args.out else ROOT / "outputs" / cfg.name)
+    run(cfg, Path(args.out) if args.out else ROOT / "outputs" / cfg.name, gif=not args.no_gif)
 
 
 if __name__ == "__main__":

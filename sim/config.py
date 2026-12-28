@@ -50,6 +50,7 @@ class SimConfig:
     arch: str = "cpu"           # "cpu" または "gpu"
     cpu_threads: int = 0        # CPUのスレッド数（0=すべて使う。1にすると遅いが実行ごとの結果が完全に一致する）
     save_velocity: bool = True
+    save_shear: bool = False    # 粒子ごとのせん断速度と渦度を保存する（float16）
 
     # ---- 派生量 ----
     @property

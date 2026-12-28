@@ -114,6 +114,8 @@ class StirSim:
         self.v = ti.Vector.field(2, ti.f32, n)
         self.C = ti.Matrix.field(2, 2, ti.f32, n)   # 速度勾配（APIC の affine 行列）
         self.rho_p = ti.field(ti.f32, n)            # 粒子位置での密度（記録用）
+        self.shear_p = ti.field(ti.f32, n)          # せん断速度（変形の速さ。記録用）
+        self.vort_p = ti.field(ti.f32, n)           # 渦度の大きさ（回転の速さ。記録用）
         self.wall = ti.Vector.field(2, ti.f32, len(wall))
         self.blade = ti.Vector.field(2, ti.f32, len(blade))
         self.grid_v = ti.Vector.field(2, ti.f32, (g, g))
@@ -188,6 +190,8 @@ class StirSim:
             D = 0.5 * (C + C.transpose())
             Dd = D - 0.5 * D.trace() * I                      # 体積変化を除いた変形速度
             shear_rate = ti.sqrt(2.0 * (Dd * Dd).sum())
+            self.shear_p[p] = shear_rate
+            self.vort_p[p] = ti.abs(C[1, 0] - C[0, 1])
             mu = self.c_mu_inf + (self.c_mu0 - self.c_mu_inf) / (
                 1.0 + (self.c_cross_lambda * shear_rate) ** self.c_cross_n)
             stress = -pressure * I + 2.0 * mu * Dd
@@ -272,4 +276,8 @@ class StirSim:
             "x": self.x.to_numpy(),
             "v": self.v.to_numpy(),
             "rho": self.rho_p.to_numpy() / self.cfg.rho,  # 密度の比（1で初期の密度）
+            # せん断速度と渦度。両者が等しければ単純せん断、渦度が0なら伸長流、せん断が0なら剛体回転。
+            # 油滴の分裂のしやすさは、この2つ（変形の強さと流れの種類）で決まるとされる。
+            "shear": self.shear_p.to_numpy(),
+            "vort": self.vort_p.to_numpy(),
         }
