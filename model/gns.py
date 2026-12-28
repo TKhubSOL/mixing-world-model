@@ -1,0 +1,104 @@
+"""グラフネットワーク型の学習シミュレータ（GNS方式）。
+
+粒子をノード（点）、近くの粒子どうしを辺でつないだグラフを作り、
+辺を通じて情報を何回かやり取り（メッセージパッシング）したあと、
+各流体粒子の次の時刻の加速度と、羽根にかかるトルクを出力する。
+
+ノードは3種類：流体粒子、羽根の境界粒子（剛体として回る）、壁の境界粒子（動かない）。
+羽根の形状は境界粒子の配置としてモデルに与える。
+"""
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass
+
+import torch
+from torch import nn
+
+FLUID, BLADE, WALL = 0, 1, 2
+
+
+@dataclass
+class GNSConfig:
+    hidden: int = 96            # 中間表現の次元
+    mp_steps: int = 6           # メッセージパッシングの回数
+    radius: float = 0.02        # 辺でつなぐ距離（粒子間隔 1/128 の約2.5倍）
+    history: int = 3            # 入力に使う過去の速度の数
+    stride: int = 1             # データの何コマを1ステップとするか（1コマ = 0.01秒）
+    use_cond: bool = True       # 粘度と回転数を条件として入力する
+    torque_scale: float = 0.02  # トルクを asinh(τ/scale) に変換して学習する（大小の桁の差を縮める）
+
+    def to_dict(self) -> dict:
+        return asdict(self)
+
+
+def mlp(n_in: int, n_hidden: int, n_out: int, norm: bool = True) -> nn.Sequential:
+    layers: list[nn.Module] = [nn.Linear(n_in, n_hidden), nn.ReLU(), nn.Linear(n_hidden, n_hidden), nn.ReLU(),
+                               nn.Linear(n_hidden, n_out)]
+    if norm:
+        layers.append(nn.LayerNorm(n_out))
+    return nn.Sequential(*layers)
+
+
+def radius_graph(pos: torch.Tensor, node_type: torch.Tensor, radius: float) -> tuple[torch.Tensor, torch.Tensor]:
+    """距離 radius 以内の組を辺にする。戻り値は（送り手, 受け手）。壁の粒子は受け手にしない。"""
+    # セルに分けて近傍だけ調べる代わりに、全組の距離を分割して計算する（1万粒子なら十分速い）
+    senders, receivers = [], []
+    recv_idx = torch.nonzero(node_type != WALL).squeeze(1)
+    for chunk in recv_idx.split(4096):
+        d = torch.cdist(pos[chunk], pos)
+        r, s = torch.nonzero(d < radius, as_tuple=True)
+        r = chunk[r]
+        keep = r != s
+        senders.append(s[keep])
+        receivers.append(r[keep])
+    return torch.cat(senders), torch.cat(receivers)
+
+
+class GNS(nn.Module):
+    def __init__(self, cfg: GNSConfig, stats: dict):
+        super().__init__()
+        self.cfg = cfg
+        h = cfg.hidden
+        # 入力の正規化に使う統計（学習データから計算したもの）
+        self.register_buffer("vel_std", torch.tensor(float(stats["vel_std"])))
+        self.register_buffer("acc_std", torch.tensor(float(stats["acc_std"])))
+        n_node_in = 3 + 2 * cfg.history + 2 + (3 if cfg.use_cond else 0)
+        self.enc_node = mlp(n_node_in, h, h)
+        self.enc_edge = mlp(3, h, h)
+        self.edge_fns = nn.ModuleList([mlp(3 * h, h, h) for _ in range(cfg.mp_steps)])
+        self.node_fns = nn.ModuleList([mlp(2 * h, h, h) for _ in range(cfg.mp_steps)])
+        self.dec_acc = mlp(h, h, 2, norm=False)
+        self.dec_torque = mlp(h, h, 1, norm=False)
+
+    def node_features(self, vel_hist: torch.Tensor, next_disp: torch.Tensor, node_type: torch.Tensor,
+                      cond: torch.Tensor) -> torch.Tensor:
+        """vel_hist: [N, history, 2]（1ステップあたりの移動量）、next_disp: [N, 2]（境界粒子の次の移動量）"""
+        n = node_type.shape[0]
+        feats = [nn.functional.one_hot(node_type, 3).float(),
+                 (vel_hist / self.vel_std).reshape(n, -1),
+                 next_disp / self.vel_std]
+        if self.cfg.use_cond:
+            feats.append(cond.expand(n, -1))
+        return torch.cat(feats, dim=1)
+
+    def forward(self, pos: torch.Tensor, vel_hist: torch.Tensor, next_disp: torch.Tensor,
+                node_type: torch.Tensor, cond: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+        """戻り値：（全ノードの正規化された加速度 [N,2]、変換後のトルク（スカラー））"""
+        s, r = radius_graph(pos, node_type, self.cfg.radius)
+        rel = (pos[s] - pos[r]) / self.cfg.radius
+        e = self.enc_edge(torch.cat([rel, rel.norm(dim=1, keepdim=True)], dim=1))
+        x = self.enc_node(self.node_features(vel_hist, next_disp, node_type, cond))
+        for edge_fn, node_fn in zip(self.edge_fns, self.node_fns):
+            e = e + edge_fn(torch.cat([e, x[s], x[r]], dim=1))
+            agg = torch.zeros_like(x).index_add_(0, r, e)
+            x = x + node_fn(torch.cat([x, agg], dim=1))
+        acc = self.dec_acc(x)
+        torque = self.dec_torque(x[node_type == BLADE]).mean()
+        return acc, torque
+
+    # ---- トルクの変換 ----
+    def torque_to_target(self, torque: torch.Tensor) -> torch.Tensor:
+        return torch.asinh(torque / self.cfg.torque_scale)
+
+    def target_to_torque(self, z: torch.Tensor) -> torch.Tensor:
+        return torch.sinh(z) * self.cfg.torque_scale

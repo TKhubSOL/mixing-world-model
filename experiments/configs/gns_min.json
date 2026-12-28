@@ -1,0 +1,10 @@
+{
+  "name": "gns_min",
+  "seed": 0,
+  "model": {"hidden": 96, "mp_steps": 6, "radius": 0.02, "history": 3, "stride": 1},
+  "steps": 20000,
+  "lr": 1e-3,
+  "lr_final": 1e-5,
+  "noise_ratio": 0.5,
+  "torque_weight": 0.1
+}
