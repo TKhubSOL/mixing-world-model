@@ -41,7 +41,7 @@ TRAIN_OMEGAS = [2.0, 4.0, 6.0]
 TRAIN_MUS = [0.02, 0.05, 0.1]
 HELDOUT_MUS = {"in_range": 0.07, "out_of_range": 0.2}   # 学習範囲 0.02〜0.1 の内側と外側
 
-COMMON = dict(t_end=10.0, frame_dt=0.02, save_velocity=False, save_shear=True, arch="cpu")
+COMMON = dict(t_end=10.0, frame_dt=0.01, save_velocity=False, save_shear=True, arch="cpu")
 
 
 def build_plan() -> list[dict]:
