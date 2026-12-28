@@ -23,7 +23,9 @@ class GNSConfig:
     mp_steps: int = 6           # メッセージパッシングの回数
     radius: float = 0.02        # 辺でつなぐ距離（粒子間隔 1/128 の約2.5倍）
     history: int = 3            # 入力に使う過去の速度の数
-    stride: int = 1             # データの何コマを1ステップとするか（1コマ = 0.01秒）
+    stride: int = 2             # データの何コマを1ステップとするか（1コマ = 0.01秒）
+    smooth_hz: float = 8.0      # 位置とトルクから、これより速い揺れを取り除く（0なら何もしない）
+    predict: str = "vel"        # 出力の種類。"vel"=次の1ステップの移動量、"acc"=加速度（GNSの元の方式）
     use_cond: bool = True       # 粘度と回転数を条件として入力する
     torque_scale: float = 0.02  # トルクを asinh(τ/scale) に変換して学習する（大小の桁の差を縮める）
 
@@ -51,7 +53,11 @@ def radius_graph(pos: torch.Tensor, node_type: torch.Tensor, radius: float) -> t
         keep = r != s
         senders.append(s[keep])
         receivers.append(r[keep])
-    return torch.cat(senders), torch.cat(receivers)
+    s_all, r_all = torch.cat(senders), torch.cat(receivers)
+    if s_all.numel() > 60 * pos.shape[0]:
+        # 粒子が1か所に固まると辺の数が爆発する。予測が破綻したとみなして止める
+        raise RuntimeError("辺の数が異常に多い（粒子が固まっている）。予測が破綻しています")
+    return s_all, r_all
 
 
 class GNS(nn.Module):
@@ -95,6 +101,23 @@ class GNS(nn.Module):
         acc = self.dec_acc(x)
         torque = self.dec_torque(x[node_type == BLADE]).mean()
         return acc, torque
+
+    # ---- 出力と位置の対応 ----
+    @property
+    def out_std(self) -> torch.Tensor:
+        return self.vel_std if self.cfg.predict == "vel" else self.acc_std
+
+    def target(self, cur: torch.Tensor, prev: torch.Tensor, nxt: torch.Tensor) -> torch.Tensor:
+        """位置（前・今・次）から、正規化した正解の出力を作る。"""
+        if self.cfg.predict == "vel":
+            return (nxt - cur) / self.vel_std
+        return ((nxt - cur) - (cur - prev)) / self.acc_std
+
+    def step(self, cur: torch.Tensor, prev: torch.Tensor, out: torch.Tensor) -> torch.Tensor:
+        """モデルの出力（正規化済み）から次の位置を求める。"""
+        if self.cfg.predict == "vel":
+            return cur + out * self.vel_std
+        return cur + (cur - prev) + out * self.acc_std
 
     # ---- トルクの変換 ----
     def torque_to_target(self, torque: torch.Tensor) -> torch.Tensor:

@@ -45,9 +45,15 @@ def rollout(model: GNS, traj: Trajectory, device, n_steps: int | None = None) ->
     xs, torques = [hist[-1].cpu().numpy()], [0.0]
     for step in range(n_steps):
         frame = start + step * s
-        acc, tq = model(**assemble(traj, hist, frame, cfg, device))
-        fluid = acc[: traj.n_fluid] * model.acc_std
-        new = hist[-1] + (hist[-1] - hist[-2]) + fluid
+        try:
+            acc, tq = model(**assemble(traj, hist, frame, cfg, device))
+        except RuntimeError as err:
+            if "破綻" not in str(err):
+                raise
+            print(f"  {traj.id}: ステップ {step} で予測が破綻したため打ち切り", flush=True)
+            n_steps = step
+            break
+        new = model.step(hist[-1], hist[-2], acc[: traj.n_fluid])
         r = new - 0.5
         rn = r.norm(dim=1, keepdim=True).clamp_min(1e-9)
         new = torch.where(rn > traj.tank_radius, 0.5 + r * (traj.tank_radius / rn), new)  # 壁の外に出たら戻す
@@ -64,7 +70,7 @@ def evaluate(traj: Trajectory, pred: dict, frame_dt: float = 0.01) -> dict:
     true_x = traj.x[fr]
     err = np.linalg.norm(pred["x"] - true_x, axis=2)                 # [ステップ, 粒子]
     mix_pred = np.array([mixing_index(x, traj.color, traj.tank_radius) for x in pred["x"]])
-    mix_true = traj.mixing[fr]
+    mix_true = np.array([mixing_index(x, traj.color, traj.tank_radius) for x in true_x])
     s = int(fr[1] - fr[0])
     # エネルギー = Σ トルク × 角速度 × 時間。正解はシミュレータが記録した仕事の合計
     omega = np.array([traj.omega[f - s + 1: f + 1].mean() for f in fr[1:]])
@@ -105,7 +111,7 @@ def main() -> None:
 
     summary = {}
     for e in entries:
-        traj = Trajectory(e, model.cfg.radius)
+        traj = Trajectory(e, model.cfg.radius, smooth_hz=model.cfg.smooth_hz)
         pred = rollout(model, traj, device, args.steps)
         m = evaluate(traj, pred)
         summary[e["id"]] = {"split": e["split"], "steps": len(pred["frames"]) - 1,

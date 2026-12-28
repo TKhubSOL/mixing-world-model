@@ -26,6 +26,7 @@ DEFAULTS = {
     "model": {},                 # GNSConfig の上書き
     "steps": 20000,              # 学習ステップ数（1ステップ = グラフ1個）
     "lr": 1e-3, "lr_final": 1e-5,
+    "amp": True,                 # 半精度計算（GPUメモリを約半分にする。他のプログラムとGPUを共有するため）
     "noise_ratio": 0.5,          # 入力に加えるノイズの大きさ（加速度の標準偏差に対する比）
     "torque_weight": 0.1,        # 損失に占めるトルクの重み
     "train_split": "train", "val_split": "val",
@@ -35,11 +36,11 @@ DEFAULTS = {
 }
 
 
-def load_trajs(split: str, radius: float, limit: int | None, max_frames: int | None) -> list[Trajectory]:
+def load_trajs(split: str, mcfg: GNSConfig, limit: int | None, max_frames: int | None) -> list[Trajectory]:
     entries = [e for e in load_plan() if e["split"] == split]
     if limit:
         entries = entries[:limit]
-    return [Trajectory(e, radius, max_frames) for e in entries]
+    return [Trajectory(e, mcfg.radius, max_frames, mcfg.smooth_hz) for e in entries]
 
 
 def make_sample(traj: Trajectory, frame: int, model: GNS, noise_std: float, device, gen: torch.Generator | None):
@@ -55,14 +56,16 @@ def make_sample(traj: Trajectory, frame: int, model: GNS, noise_std: float, devi
         v_noise = v_noise.cumsum(0)
         p_noise = torch.cat([torch.zeros(1, traj.n_fluid, 2, device=device), v_noise.cumsum(0)])
         hist = hist + p_noise
-        nxt = nxt + p_noise[-1]           # 正解の速度は乱れのない値になるようにする
+        if cfg.predict == "acc":
+            nxt = nxt + p_noise[-1]       # 加速度方式：正解の速度は乱れのない値になるようにする（GNSと同じ）
+        # 移動量方式では次の位置は正解のまま。乱れた位置から正しい位置へ戻る動きを学習させる
     inputs = assemble(traj, hist, frame, cfg, device)
-    acc = (nxt - hist[-1]) - (hist[-1] - hist[-2])
-    return inputs, acc / model.acc_std, torch.tensor(torque_target(traj, frame, s), device=device)
+    return inputs, model.target(hist[-1], hist[-2], nxt), torch.tensor(torque_target(traj, frame, s), device=device)
 
 
 def loss_fn(model: GNS, inputs: dict, acc_target: torch.Tensor, torque: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
     acc_pred, tq_pred = model(**inputs)
+    acc_pred, tq_pred = acc_pred.float(), tq_pred.float()
     fluid = inputs["node_type"] == FLUID
     l_acc = ((acc_pred[fluid] - acc_target) ** 2).mean()
     l_tq = (tq_pred - model.torque_to_target(torque)) ** 2
@@ -88,8 +91,8 @@ def main() -> None:
     out.mkdir(parents=True, exist_ok=True)
 
     t0 = time.time()
-    train = load_trajs(cfg["train_split"], mcfg.radius, cfg["max_train_traj"], cfg["max_frames"])
-    val = load_trajs(cfg["val_split"], mcfg.radius, cfg["max_train_traj"], cfg["max_frames"])
+    train = load_trajs(cfg["train_split"], mcfg, cfg["max_train_traj"], cfg["max_frames"])
+    val = load_trajs(cfg["val_split"], mcfg, cfg["max_train_traj"], cfg["max_frames"])
     stats = compute_stats(train, mcfg.stride)
     model = GNS(mcfg, stats).to(device)
     n_params = sum(p.numel() for p in model.parameters())
@@ -109,12 +112,16 @@ def main() -> None:
     val_samples = [(int(vrng.integers(len(val))), 0) for _ in range(cfg["val_samples"])]
     val_samples = [(i, int(vrng.integers(lo, len(val[i]) - s))) for i, _ in val_samples]
 
+    use_amp = bool(cfg["amp"]) and device.type == "cuda"
+    scaler = torch.amp.GradScaler(enabled=use_amp)
+
     def validate() -> tuple[float, float]:
         model.eval()
         la, lt = [], []
         with torch.no_grad():
             for i, f in val_samples:
-                a, t = loss_fn(model, *make_sample(val[i], f, model, 0.0, device, None))
+                with torch.autocast(device.type, dtype=torch.float16, enabled=use_amp):
+                    a, t = loss_fn(model, *make_sample(val[i], f, model, 0.0, device, None))
                 la.append(a.item()); lt.append(t.item())
         model.train()
         return float(np.mean(la)), float(np.mean(lt))
@@ -125,10 +132,13 @@ def main() -> None:
     for step in range(1, cfg["steps"] + 1):
         traj = train[rng.integers(len(train))]
         frame = int(rng.integers(lo, len(traj) - s))
-        l_acc, l_tq = loss_fn(model, *make_sample(traj, frame, model, noise_std, device, gen))
+        with torch.autocast(device.type, dtype=torch.float16, enabled=use_amp):
+            l_acc, l_tq = loss_fn(model, *make_sample(traj, frame, model, noise_std, device, gen))
         opt.zero_grad(set_to_none=True)
-        (l_acc + cfg["torque_weight"] * l_tq).backward()
-        opt.step(); sched.step()
+        scaler.scale(l_acc + cfg["torque_weight"] * l_tq).backward()
+        scaler.step(opt); scaler.update(); sched.step()
+        if step in (20, 200):
+            print(f"  step {step}: {time.time() - t0:.0f}s", flush=True)
         run_a.append(l_acc.item()); run_t.append(l_tq.item())
         if step % cfg["val_every"] == 0 or step == cfg["steps"]:
             va, vt = validate()

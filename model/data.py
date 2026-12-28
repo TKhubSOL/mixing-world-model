@@ -19,10 +19,21 @@ def load_plan() -> list[dict]:
     return json.loads(PLAN.read_text(encoding="utf-8"))["trajectories"]
 
 
+def lowpass(a: np.ndarray, cutoff_hz: float, frame_dt: float = 0.01) -> np.ndarray:
+    """時間方向（軸0）に、cutoff_hz より速い揺れを取り除く。位相がずれないよう前後両方向からかける。
+
+    シミュレータは流体をわずかに圧縮できるものとして計算しているため、粒子の位置に約20Hzの
+    音波のような細かい振動が乗る（振幅は粒子間隔の5%ほど）。加速度ではこれが支配的になるので取り除く。
+    """
+    from scipy.signal import butter, sosfiltfilt
+    sos = butter(4, cutoff_hz, fs=1.0 / frame_dt, output="sos")
+    return sosfiltfilt(sos, a.astype(np.float64), axis=0).astype(np.float32)
+
+
 class Trajectory:
     """1本の軌道。位置はGPUではなくメモリ（numpy）に置き、必要なコマだけ取り出す。"""
 
-    def __init__(self, entry: dict, radius: float, max_frames: int | None = None):
+    def __init__(self, entry: dict, radius: float, max_frames: int | None = None, smooth_hz: float = 0.0):
         c = entry["config"]
         d = np.load(DATA / entry["id"] / "trajectory.npz")
         sl = slice(None, max_frames)
@@ -34,6 +45,9 @@ class Trajectory:
         self.torque = d["log_torque"][sl].astype(np.float32)  # torque[f] はコマ f-1 → f の平均トルク
         self.work = d["log_work"][sl].astype(np.float32)
         self.mixing = d["log_mixing"][sl].astype(np.float32)
+        if smooth_hz > 0:
+            self.x = lowpass(self.x, smooth_hz)
+            self.torque[1:] = lowpass(self.torque[1:], smooth_hz)
         self.blade_body = d["blade_body"]
         wall = d["wall_x"]
         self.tank_radius = 0.4
