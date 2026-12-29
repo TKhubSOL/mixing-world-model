@@ -27,6 +27,8 @@ DEFAULTS = {
     "steps": 20000,              # 学習ステップ数（1ステップ = グラフ1個）
     "lr": 1e-3, "lr_final": 1e-5,
     "amp": True,                 # 半精度計算（GPUメモリを約半分にする。他のプログラムとGPUを共有するため）
+    "pushforward": 0,            # 学習時に、モデル自身の予測を最大この回数だけ続けた状態から次を予測させる（0なら使わない）
+    "init_from": None,           # 学習済みモデル（checkpoints/<名前>）から学習を続ける場合の名前
     "noise_ratio": 0.5,          # 入力に加えるノイズの大きさ（加速度の標準偏差に対する比）
     "torque_weight": 0.1,        # 損失に占めるトルクの重み
     "train_split": "train", "val_split": "val",
@@ -43,10 +45,46 @@ def load_trajs(split: str, mcfg: GNSConfig, limit: int | None, max_frames: int |
     return [Trajectory(e, mcfg.radius, max_frames, mcfg.smooth_hz) for e in entries]
 
 
-def make_sample(traj: Trajectory, frame: int, model: GNS, noise_std: float, device, gen: torch.Generator | None):
-    """1サンプル分の入力と正解を作る。noise_std > 0 なら入力の履歴にノイズを加える。"""
+def clamp_to_tank(x: torch.Tensor, radius: float) -> torch.Tensor:
+    r = x - 0.5
+    rn = r.norm(dim=1, keepdim=True).clamp_min(1e-9)
+    return torch.where(rn > radius, 0.5 + r * (radius / rn), x)
+
+
+def make_sample(traj: Trajectory, frame: int, model: GNS, noise_std: float, device, gen: torch.Generator | None,
+                push: int = 0):
+    """1サンプル分の入力と正解を作る。noise_std > 0 なら入力の履歴にノイズを加える。
+
+    push > 0 のとき：push ステップ前の（乱れを加えた）正解から、モデル自身の予測を push 回続けて frame の状態を作り、
+    そこから「正解の次の速度」になる動きを正解とする。勾配は最後の1ステップだけに流す（pushforward）。
+    長期予測の途中で実際に現れる状態（空洞や偏り）から、正しい状態へ戻ることを学習させるため。
+    """
     cfg = model.cfg
     K, s = cfg.history, cfg.stride
+    if push > 0:
+        f0 = frame - push * s
+        hist = torch.from_numpy(traj.x[[f0 + (i - K) * s for i in range(K + 1)]]).to(device)
+        if noise_std > 0:
+            v_noise = (torch.randn(K, traj.n_fluid, 2, device=device, generator=gen) * (noise_std / K ** 0.5)).cumsum(0)
+            hist = hist + torch.cat([torch.zeros(1, traj.n_fluid, 2, device=device), v_noise.cumsum(0)])
+        try:
+            with torch.no_grad():
+                for j in range(push):
+                    out, _ = model(**assemble(traj, hist, f0 + j * s, cfg, device))
+                    new = clamp_to_tank(model.step(hist[-1], hist[-2], out[: traj.n_fluid].float()), traj.tank_radius)
+                    hist = torch.cat([hist[1:], new[None]])
+            nxt = torch.from_numpy(traj.x[frame + s]).to(device)
+            if cfg.predict == "acc":
+                # 正解は「次の速度が正解と同じになる」動き。位置のずれまで1ステップで戻させると正解が巨大になり、
+                # 学習が壊れた（損失が0.18→44）。乱れを加える場合と同じ扱いにそろえる
+                nxt = nxt + (hist[-1] - torch.from_numpy(traj.x[frame]).to(device))
+            inputs = assemble(traj, hist, frame, cfg, device)
+            return (inputs, model.target(hist[-1], hist[-2], nxt),
+                    torch.tensor(torque_target(traj, frame, s), device=device))
+        except RuntimeError as err:
+            if "破綻" not in str(err):
+                raise
+            # 途中で破綻したら、通常のサンプルに切り替える
     idx = [frame + (i - K) * s for i in range(K + 1)]
     hist = torch.from_numpy(traj.x[idx]).to(device)                       # [K+1, Nf, 2]
     nxt = torch.from_numpy(traj.x[frame + s]).to(device)
@@ -94,7 +132,12 @@ def main() -> None:
     train = load_trajs(cfg["train_split"], mcfg, cfg["max_train_traj"], cfg["max_frames"])
     val = load_trajs(cfg["val_split"], mcfg, cfg["max_train_traj"], cfg["max_frames"])
     stats = compute_stats(train, mcfg.stride)
+    if cfg["init_from"]:
+        ck = torch.load(ROOT / "checkpoints" / cfg["init_from"] / "model.pt", map_location=device)
+        stats = ck["stats"]
     model = GNS(mcfg, stats).to(device)
+    if cfg["init_from"]:
+        model.load_state_dict(ck["model"])
     n_params = sum(p.numel() for p in model.parameters())
     print(f"[{cfg['name']}] 学習 {len(train)}本 / 検証 {len(val)}本（読み込み {time.time() - t0:.0f}s）, "
           f"パラメータ数 {n_params:,}, device={device}, stats={stats}", flush=True)
@@ -131,9 +174,10 @@ def main() -> None:
     run_a, run_t, t0 = [], [], time.time()
     for step in range(1, cfg["steps"] + 1):
         traj = train[rng.integers(len(train))]
-        frame = int(rng.integers(lo, len(traj) - s))
+        push = int(rng.integers(0, cfg["pushforward"] + 1))
+        frame = int(rng.integers(lo + push * s, len(traj) - s))
         with torch.autocast(device.type, dtype=torch.float16, enabled=use_amp):
-            l_acc, l_tq = loss_fn(model, *make_sample(traj, frame, model, noise_std, device, gen))
+            l_acc, l_tq = loss_fn(model, *make_sample(traj, frame, model, noise_std, device, gen, push))
         opt.zero_grad(set_to_none=True)
         scaler.scale(l_acc + cfg["torque_weight"] * l_tq).backward()
         scaler.step(opt); scaler.update(); sched.step()
