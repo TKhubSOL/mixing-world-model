@@ -8,7 +8,8 @@
   "history": 3,
   "stride": 2,
   "smooth_hz": 8.0,
-  "predict": "acc"
+  "predict": "acc",
+  "blade_radius": 0.05
  },
  "steps": 20000,
  "lr": 0.001,
