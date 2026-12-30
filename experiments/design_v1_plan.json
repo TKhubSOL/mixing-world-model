@@ -1,0 +1,533 @@
+{
+ "version": "design_v1",
+ "candidates": {
+  "n1_L22": {
+   "n_blades": 1,
+   "blade_length": 0.22,
+   "shaft_offset": 0.0
+  },
+  "n1_L34": {
+   "n_blades": 1,
+   "blade_length": 0.34,
+   "shaft_offset": 0.0
+  },
+  "n2_L20": {
+   "n_blades": 2,
+   "blade_length": 0.2,
+   "shaft_offset": 0.0
+  },
+  "n2_L24": {
+   "n_blades": 2,
+   "blade_length": 0.24,
+   "shaft_offset": 0.0
+  },
+  "n2_L31": {
+   "n_blades": 2,
+   "blade_length": 0.31,
+   "shaft_offset": 0.0
+  },
+  "n3_L16": {
+   "n_blades": 3,
+   "blade_length": 0.16,
+   "shaft_offset": 0.0
+  },
+  "n3_L25": {
+   "n_blades": 3,
+   "blade_length": 0.25,
+   "shaft_offset": 0.0
+  },
+  "n3_L34": {
+   "n_blades": 3,
+   "blade_length": 0.34,
+   "shaft_offset": 0.0
+  },
+  "n4_L20": {
+   "n_blades": 4,
+   "blade_length": 0.2,
+   "shaft_offset": 0.0
+  },
+  "n4_L25": {
+   "n_blades": 4,
+   "blade_length": 0.25,
+   "shaft_offset": 0.0
+  },
+  "n2_L28_off04": {
+   "n_blades": 2,
+   "blade_length": 0.28,
+   "shaft_offset": 0.04
+  },
+  "n3_L22_off06": {
+   "n_blades": 3,
+   "blade_length": 0.22,
+   "shaft_offset": 0.06
+  }
+ },
+ "conditions": {
+  "w4_mu0.05": {
+   "omega": 4.0,
+   "mu0": 0.05
+  },
+  "w2_mu0.1": {
+   "omega": 2.0,
+   "mu0": 0.1
+  }
+ },
+ "trajectories": [
+  {
+   "id": "n1_L22_w4_mu0.05_s5",
+   "split": "w4_mu0.05",
+   "shape": "n1_L22",
+   "seed": 5,
+   "config": {
+    "n_blades": 1,
+    "blade_length": 0.22,
+    "shaft_offset": 0.0,
+    "omega": 4.0,
+    "mu0": 0.05,
+    "seed": 5,
+    "t_end": 10.0,
+    "frame_dt": 0.01,
+    "save_velocity": false,
+    "save_shear": true,
+    "arch": "cpu"
+   }
+  },
+  {
+   "id": "n1_L34_w4_mu0.05_s5",
+   "split": "w4_mu0.05",
+   "shape": "n1_L34",
+   "seed": 5,
+   "config": {
+    "n_blades": 1,
+    "blade_length": 0.34,
+    "shaft_offset": 0.0,
+    "omega": 4.0,
+    "mu0": 0.05,
+    "seed": 5,
+    "t_end": 10.0,
+    "frame_dt": 0.01,
+    "save_velocity": false,
+    "save_shear": true,
+    "arch": "cpu"
+   }
+  },
+  {
+   "id": "n2_L20_w4_mu0.05_s5",
+   "split": "w4_mu0.05",
+   "shape": "n2_L20",
+   "seed": 5,
+   "config": {
+    "n_blades": 2,
+    "blade_length": 0.2,
+    "shaft_offset": 0.0,
+    "omega": 4.0,
+    "mu0": 0.05,
+    "seed": 5,
+    "t_end": 10.0,
+    "frame_dt": 0.01,
+    "save_velocity": false,
+    "save_shear": true,
+    "arch": "cpu"
+   }
+  },
+  {
+   "id": "n2_L24_w4_mu0.05_s5",
+   "split": "w4_mu0.05",
+   "shape": "n2_L24",
+   "seed": 5,
+   "config": {
+    "n_blades": 2,
+    "blade_length": 0.24,
+    "shaft_offset": 0.0,
+    "omega": 4.0,
+    "mu0": 0.05,
+    "seed": 5,
+    "t_end": 10.0,
+    "frame_dt": 0.01,
+    "save_velocity": false,
+    "save_shear": true,
+    "arch": "cpu"
+   }
+  },
+  {
+   "id": "n2_L31_w4_mu0.05_s5",
+   "split": "w4_mu0.05",
+   "shape": "n2_L31",
+   "seed": 5,
+   "config": {
+    "n_blades": 2,
+    "blade_length": 0.31,
+    "shaft_offset": 0.0,
+    "omega": 4.0,
+    "mu0": 0.05,
+    "seed": 5,
+    "t_end": 10.0,
+    "frame_dt": 0.01,
+    "save_velocity": false,
+    "save_shear": true,
+    "arch": "cpu"
+   }
+  },
+  {
+   "id": "n3_L16_w4_mu0.05_s5",
+   "split": "w4_mu0.05",
+   "shape": "n3_L16",
+   "seed": 5,
+   "config": {
+    "n_blades": 3,
+    "blade_length": 0.16,
+    "shaft_offset": 0.0,
+    "omega": 4.0,
+    "mu0": 0.05,
+    "seed": 5,
+    "t_end": 10.0,
+    "frame_dt": 0.01,
+    "save_velocity": false,
+    "save_shear": true,
+    "arch": "cpu"
+   }
+  },
+  {
+   "id": "n3_L25_w4_mu0.05_s5",
+   "split": "w4_mu0.05",
+   "shape": "n3_L25",
+   "seed": 5,
+   "config": {
+    "n_blades": 3,
+    "blade_length": 0.25,
+    "shaft_offset": 0.0,
+    "omega": 4.0,
+    "mu0": 0.05,
+    "seed": 5,
+    "t_end": 10.0,
+    "frame_dt": 0.01,
+    "save_velocity": false,
+    "save_shear": true,
+    "arch": "cpu"
+   }
+  },
+  {
+   "id": "n3_L34_w4_mu0.05_s5",
+   "split": "w4_mu0.05",
+   "shape": "n3_L34",
+   "seed": 5,
+   "config": {
+    "n_blades": 3,
+    "blade_length": 0.34,
+    "shaft_offset": 0.0,
+    "omega": 4.0,
+    "mu0": 0.05,
+    "seed": 5,
+    "t_end": 10.0,
+    "frame_dt": 0.01,
+    "save_velocity": false,
+    "save_shear": true,
+    "arch": "cpu"
+   }
+  },
+  {
+   "id": "n4_L20_w4_mu0.05_s5",
+   "split": "w4_mu0.05",
+   "shape": "n4_L20",
+   "seed": 5,
+   "config": {
+    "n_blades": 4,
+    "blade_length": 0.2,
+    "shaft_offset": 0.0,
+    "omega": 4.0,
+    "mu0": 0.05,
+    "seed": 5,
+    "t_end": 10.0,
+    "frame_dt": 0.01,
+    "save_velocity": false,
+    "save_shear": true,
+    "arch": "cpu"
+   }
+  },
+  {
+   "id": "n4_L25_w4_mu0.05_s5",
+   "split": "w4_mu0.05",
+   "shape": "n4_L25",
+   "seed": 5,
+   "config": {
+    "n_blades": 4,
+    "blade_length": 0.25,
+    "shaft_offset": 0.0,
+    "omega": 4.0,
+    "mu0": 0.05,
+    "seed": 5,
+    "t_end": 10.0,
+    "frame_dt": 0.01,
+    "save_velocity": false,
+    "save_shear": true,
+    "arch": "cpu"
+   }
+  },
+  {
+   "id": "n2_L28_off04_w4_mu0.05_s5",
+   "split": "w4_mu0.05",
+   "shape": "n2_L28_off04",
+   "seed": 5,
+   "config": {
+    "n_blades": 2,
+    "blade_length": 0.28,
+    "shaft_offset": 0.04,
+    "omega": 4.0,
+    "mu0": 0.05,
+    "seed": 5,
+    "t_end": 10.0,
+    "frame_dt": 0.01,
+    "save_velocity": false,
+    "save_shear": true,
+    "arch": "cpu"
+   }
+  },
+  {
+   "id": "n3_L22_off06_w4_mu0.05_s5",
+   "split": "w4_mu0.05",
+   "shape": "n3_L22_off06",
+   "seed": 5,
+   "config": {
+    "n_blades": 3,
+    "blade_length": 0.22,
+    "shaft_offset": 0.06,
+    "omega": 4.0,
+    "mu0": 0.05,
+    "seed": 5,
+    "t_end": 10.0,
+    "frame_dt": 0.01,
+    "save_velocity": false,
+    "save_shear": true,
+    "arch": "cpu"
+   }
+  },
+  {
+   "id": "n1_L22_w2_mu0.1_s5",
+   "split": "w2_mu0.1",
+   "shape": "n1_L22",
+   "seed": 5,
+   "config": {
+    "n_blades": 1,
+    "blade_length": 0.22,
+    "shaft_offset": 0.0,
+    "omega": 2.0,
+    "mu0": 0.1,
+    "seed": 5,
+    "t_end": 10.0,
+    "frame_dt": 0.01,
+    "save_velocity": false,
+    "save_shear": true,
+    "arch": "cpu"
+   }
+  },
+  {
+   "id": "n1_L34_w2_mu0.1_s5",
+   "split": "w2_mu0.1",
+   "shape": "n1_L34",
+   "seed": 5,
+   "config": {
+    "n_blades": 1,
+    "blade_length": 0.34,
+    "shaft_offset": 0.0,
+    "omega": 2.0,
+    "mu0": 0.1,
+    "seed": 5,
+    "t_end": 10.0,
+    "frame_dt": 0.01,
+    "save_velocity": false,
+    "save_shear": true,
+    "arch": "cpu"
+   }
+  },
+  {
+   "id": "n2_L20_w2_mu0.1_s5",
+   "split": "w2_mu0.1",
+   "shape": "n2_L20",
+   "seed": 5,
+   "config": {
+    "n_blades": 2,
+    "blade_length": 0.2,
+    "shaft_offset": 0.0,
+    "omega": 2.0,
+    "mu0": 0.1,
+    "seed": 5,
+    "t_end": 10.0,
+    "frame_dt": 0.01,
+    "save_velocity": false,
+    "save_shear": true,
+    "arch": "cpu"
+   }
+  },
+  {
+   "id": "n2_L24_w2_mu0.1_s5",
+   "split": "w2_mu0.1",
+   "shape": "n2_L24",
+   "seed": 5,
+   "config": {
+    "n_blades": 2,
+    "blade_length": 0.24,
+    "shaft_offset": 0.0,
+    "omega": 2.0,
+    "mu0": 0.1,
+    "seed": 5,
+    "t_end": 10.0,
+    "frame_dt": 0.01,
+    "save_velocity": false,
+    "save_shear": true,
+    "arch": "cpu"
+   }
+  },
+  {
+   "id": "n2_L31_w2_mu0.1_s5",
+   "split": "w2_mu0.1",
+   "shape": "n2_L31",
+   "seed": 5,
+   "config": {
+    "n_blades": 2,
+    "blade_length": 0.31,
+    "shaft_offset": 0.0,
+    "omega": 2.0,
+    "mu0": 0.1,
+    "seed": 5,
+    "t_end": 10.0,
+    "frame_dt": 0.01,
+    "save_velocity": false,
+    "save_shear": true,
+    "arch": "cpu"
+   }
+  },
+  {
+   "id": "n3_L16_w2_mu0.1_s5",
+   "split": "w2_mu0.1",
+   "shape": "n3_L16",
+   "seed": 5,
+   "config": {
+    "n_blades": 3,
+    "blade_length": 0.16,
+    "shaft_offset": 0.0,
+    "omega": 2.0,
+    "mu0": 0.1,
+    "seed": 5,
+    "t_end": 10.0,
+    "frame_dt": 0.01,
+    "save_velocity": false,
+    "save_shear": true,
+    "arch": "cpu"
+   }
+  },
+  {
+   "id": "n3_L25_w2_mu0.1_s5",
+   "split": "w2_mu0.1",
+   "shape": "n3_L25",
+   "seed": 5,
+   "config": {
+    "n_blades": 3,
+    "blade_length": 0.25,
+    "shaft_offset": 0.0,
+    "omega": 2.0,
+    "mu0": 0.1,
+    "seed": 5,
+    "t_end": 10.0,
+    "frame_dt": 0.01,
+    "save_velocity": false,
+    "save_shear": true,
+    "arch": "cpu"
+   }
+  },
+  {
+   "id": "n3_L34_w2_mu0.1_s5",
+   "split": "w2_mu0.1",
+   "shape": "n3_L34",
+   "seed": 5,
+   "config": {
+    "n_blades": 3,
+    "blade_length": 0.34,
+    "shaft_offset": 0.0,
+    "omega": 2.0,
+    "mu0": 0.1,
+    "seed": 5,
+    "t_end": 10.0,
+    "frame_dt": 0.01,
+    "save_velocity": false,
+    "save_shear": true,
+    "arch": "cpu"
+   }
+  },
+  {
+   "id": "n4_L20_w2_mu0.1_s5",
+   "split": "w2_mu0.1",
+   "shape": "n4_L20",
+   "seed": 5,
+   "config": {
+    "n_blades": 4,
+    "blade_length": 0.2,
+    "shaft_offset": 0.0,
+    "omega": 2.0,
+    "mu0": 0.1,
+    "seed": 5,
+    "t_end": 10.0,
+    "frame_dt": 0.01,
+    "save_velocity": false,
+    "save_shear": true,
+    "arch": "cpu"
+   }
+  },
+  {
+   "id": "n4_L25_w2_mu0.1_s5",
+   "split": "w2_mu0.1",
+   "shape": "n4_L25",
+   "seed": 5,
+   "config": {
+    "n_blades": 4,
+    "blade_length": 0.25,
+    "shaft_offset": 0.0,
+    "omega": 2.0,
+    "mu0": 0.1,
+    "seed": 5,
+    "t_end": 10.0,
+    "frame_dt": 0.01,
+    "save_velocity": false,
+    "save_shear": true,
+    "arch": "cpu"
+   }
+  },
+  {
+   "id": "n2_L28_off04_w2_mu0.1_s5",
+   "split": "w2_mu0.1",
+   "shape": "n2_L28_off04",
+   "seed": 5,
+   "config": {
+    "n_blades": 2,
+    "blade_length": 0.28,
+    "shaft_offset": 0.04,
+    "omega": 2.0,
+    "mu0": 0.1,
+    "seed": 5,
+    "t_end": 10.0,
+    "frame_dt": 0.01,
+    "save_velocity": false,
+    "save_shear": true,
+    "arch": "cpu"
+   }
+  },
+  {
+   "id": "n3_L22_off06_w2_mu0.1_s5",
+   "split": "w2_mu0.1",
+   "shape": "n3_L22_off06",
+   "seed": 5,
+   "config": {
+    "n_blades": 3,
+    "blade_length": 0.22,
+    "shaft_offset": 0.06,
+    "omega": 2.0,
+    "mu0": 0.1,
+    "seed": 5,
+    "t_end": 10.0,
+    "frame_dt": 0.01,
+    "save_velocity": false,
+    "save_shear": true,
+    "arch": "cpu"
+   }
+  }
+ ]
+}

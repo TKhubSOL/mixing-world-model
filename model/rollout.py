@@ -91,11 +91,17 @@ def main() -> None:
     ap.add_argument("--limit", type=int, default=3)
     ap.add_argument("--steps", type=int, default=None)
     ap.add_argument("--ids", nargs="*", default=None)
+    ap.add_argument("--plan", default=None, help="条件表のJSON（既定は dataset_v1_plan.json）")
+    ap.add_argument("--data", default=None, help="軌道のフォルダ（既定は data/v1）")
     args = ap.parse_args()
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     ckpt = Path(args.checkpoint)
     model = load_model(ckpt, device)
+    if args.plan:
+        import model.data as md
+        md.PLAN = Path(args.plan).resolve()
+        md.DATA = Path(args.data).resolve()
     entries = [e for e in load_plan() if (e["id"] in args.ids if args.ids else e["split"] == args.split)]
     if not args.ids:
         entries = entries[: args.limit]
