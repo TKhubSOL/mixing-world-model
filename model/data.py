@@ -51,6 +51,7 @@ class Trajectory:
         self.blade_body = d["blade_body"]
         wall = d["wall_x"]
         self.tank_radius = 0.4
+        self.wall_full = wall
         # 壁の粒子は、流体粒子と辺でつながりうる内側の層だけ使う
         self.wall = wall[np.linalg.norm(wall - 0.5, axis=1) < self.tank_radius + radius]
         self.shaft = np.array([0.5 + c["shaft_offset"], 0.5], np.float32)

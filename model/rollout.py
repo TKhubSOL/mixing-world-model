@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from eval.mixing import mixing_index  # noqa: E402
+from model.constraints import Constraints  # noqa: E402
 from model.data import Trajectory, assemble, load_plan  # noqa: E402
 from model.gns import FLUID, GNS, GNSConfig  # noqa: E402
 
@@ -30,7 +31,7 @@ def load_model(ckpt_dir: Path, device) -> GNS:
 
 
 @torch.no_grad()
-def rollout(model: GNS, traj: Trajectory, device, n_steps: int | None = None) -> dict:
+def rollout(model: GNS, traj: Trajectory, device, n_steps: int | None = None, constraints=None) -> dict:
     """最初の history+1 コマだけ正解を与え、あとはモデル自身の予測を入力に戻して進める。
 
     羽根の動き（角度）は操作として既知なので、軌道の記録から与える。
@@ -57,6 +58,8 @@ def rollout(model: GNS, traj: Trajectory, device, n_steps: int | None = None) ->
         r = new - 0.5
         rn = r.norm(dim=1, keepdim=True).clamp_min(1e-9)
         new = torch.where(rn > traj.tank_radius, 0.5 + r * (traj.tank_radius / rn), new)  # 壁の外に出たら戻す
+        if constraints is not None:
+            new = constraints.apply(hist[-1], new.float(), frame, frame + s)
         hist = torch.cat([hist[1:], new[None]])
         xs.append(new.cpu().numpy())
         torques.append(float(model.target_to_torque(tq)))
@@ -93,6 +96,7 @@ def main() -> None:
     ap.add_argument("--ids", nargs="*", default=None)
     ap.add_argument("--plan", default=None, help="条件表のJSON（既定は dataset_v1_plan.json）")
     ap.add_argument("--data", default=None, help="軌道のフォルダ（既定は data/v1）")
+    ap.add_argument("--constrain", default="", help="予測にかける制約。blade、density、blade+density（model/constraints.py）")
     args = ap.parse_args()
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -105,7 +109,9 @@ def main() -> None:
     entries = [e for e in load_plan() if (e["id"] in args.ids if args.ids else e["split"] == args.split)]
     if not args.ids:
         entries = entries[: args.limit]
-    out = ROOT / "outputs" / "rollout" / ckpt.name
+    use = set(filter(None, args.constrain.split("+")))
+    density = json.loads((ROOT / "experiments" / "density_limit.json").read_text(encoding="utf-8")) if "density" in use else None
+    out = ROOT / "outputs" / "rollout" / (ckpt.name + ("+" + args.constrain if use else ""))
     out.mkdir(parents=True, exist_ok=True)
 
     import matplotlib
@@ -118,7 +124,8 @@ def main() -> None:
     summary = {}
     for e in entries:
         traj = Trajectory(e, model.cfg.radius, smooth_hz=model.cfg.smooth_hz)
-        pred = rollout(model, traj, device, args.steps)
+        cons = Constraints(traj, device, "blade" in use, density) if use else None
+        pred = rollout(model, traj, device, args.steps, cons)
         m = evaluate(traj, pred)
         summary[e["id"]] = {"split": e["split"], "steps": len(pred["frames"]) - 1,
                             "pos_err_final": float(m["pos_err_mean"][-1]),

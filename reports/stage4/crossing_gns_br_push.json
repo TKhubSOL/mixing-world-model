@@ -1,0 +1,22 @@
+{
+ "n2_L34_w4_mu0.05_s1": {
+  "steps": 497,
+  "cross_per_s_pred": 0.0012676215588843644,
+  "cross_per_s_true": 0.0
+ },
+ "n4_L28_w4_mu0.05_s1": {
+  "steps": 497,
+  "cross_per_s_pred": 0.0018063022173719749,
+  "cross_per_s_true": 0.0
+ },
+ "n2_L34_w2_mu0.02_s1": {
+  "steps": 497,
+  "cross_per_s_pred": 0.008118065108985287,
+  "cross_per_s_true": 0.0
+ },
+ "n3_L22_w4_mu0.05_s1": {
+  "steps": 497,
+  "cross_per_s_pred": 0.0025853527036305748,
+  "cross_per_s_true": 0.0
+ }
+}
